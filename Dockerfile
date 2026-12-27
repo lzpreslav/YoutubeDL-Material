@@ -35,17 +35,14 @@ RUN groupadd -g 2000 youtube && \
     rm -rf /var/lib/apt/lists/*
 
 # Install NodeJS
-ENV NODE_VERSION=24.24.0 \
-    NVM_VERSION=0.42.0 \
-    NVM_DIR=/usr/local/nvm
-ENV PATH="/usr/local/nvm/versions/node/v${NODE_VERSION}/bin/:${PATH}"
+ENV NODE_VERSION=24.24.0
 
-RUN mkdir -p "$NVM_DIR" && \
-    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v${NVM_VERSION}/install.sh | bash && \
-    . "$NVM_DIR/nvm.sh" && \
-    nvm install ${NODE_VERSION} && \
-    nvm use v${NODE_VERSION} && \
-    nvm alias default v${NODE_VERSION}
+RUN NODE_TAR="node-v${NODE_VERSION}-linux-$(dpkg --print-architecture | sed 's/amd64/x64/').tar.gz" && \
+    cd /tmp && \
+    curl -fsSL --retry 5 --remote-name-all "https://nodejs.org/dist/v${NODE_VERSION}/{${NODE_TAR},SHASUMS256.txt}" && \
+    grep " ${NODE_TAR}\$" SHASUMS256.txt | sha256sum -c - && \
+    tar -xzf "${NODE_TAR}" -C /usr/local --strip-components=1 --no-same-owner && \
+    rm "${NODE_TAR}" SHASUMS256.txt
 
 
 FROM base AS frontend
@@ -79,12 +76,11 @@ COPY --from=frontend /build/backend/public/ /app/public/
 # Drop npm/npx/corepack from the runtime image. Only `node app.js` runs here, and
 # npm's bundled dependencies (tar, sigstore, glob, brace-expansion, ...) account
 # for a large share of the image's reported CVEs.
-RUN NODE_DIR="/usr/local/nvm/versions/node/v${NODE_VERSION}" && \
-    rm -rf "${NODE_DIR}/lib/node_modules/npm" \
-           "${NODE_DIR}/lib/node_modules/corepack" \
-           "${NODE_DIR}/bin/npm" \
-           "${NODE_DIR}/bin/npx" \
-           "${NODE_DIR}/bin/corepack"
+RUN rm -rf /usr/local/lib/node_modules/npm \
+           /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm \
+           /usr/local/bin/npx \
+           /usr/local/bin/corepack
 
 # yt-dlp and deno cache here, a location that any user the container runs as can write to
 ENV XDG_CACHE_HOME=/tmp/.cache
