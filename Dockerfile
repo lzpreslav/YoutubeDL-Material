@@ -16,6 +16,7 @@ ENV npm_config_cache=/root/.npm
 RUN groupadd -g 2000 youtube && \
     useradd --system -m -g youtube --uid 2000 youtube && \
     apt update && \
+    apt upgrade -y && \
     apt install -y --no-install-recommends \
                 atomicparsley \
                 ca-certificates \
@@ -34,8 +35,8 @@ RUN groupadd -g 2000 youtube && \
     rm -rf /var/lib/apt/lists/*
 
 # Install NodeJS
-ENV NODE_VERSION=24.22.2 \
-    NVM_VERSION=0.40.3 \
+ENV NODE_VERSION=24.24.0 \
+    NVM_VERSION=0.42.0 \
     NVM_DIR=/usr/local/nvm
 ENV PATH="/usr/local/nvm/versions/node/v${NODE_VERSION}/bin/:${PATH}"
 
